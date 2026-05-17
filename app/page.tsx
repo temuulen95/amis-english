@@ -65,7 +65,7 @@ function EggPet({
   petRef,
 }: {
   mood: PetMood;
-  petRef: React.RefObject<HTMLDivElement>;
+  petRef: React.RefObject<HTMLDivElement | null>;
 }) {
   const isHappy = mood === "happy" || mood === "eating";
   const isSleeping = mood === "sleeping";
@@ -197,16 +197,13 @@ export default function Home() {
   const foodIdCounter = useRef(0);
 
   // ---- mood helper ----
-  const setMoodTemp = useCallback(
-    (mood: PetMood, ms = 2000) => {
-      setPetMood(mood);
-      if (moodTimer.current) clearTimeout(moodTimer.current);
-      moodTimer.current = setTimeout(() => {
-        setPetMood("idle");
-      }, ms);
-    },
-    []
-  );
+  const setMoodTemp = useCallback((mood: PetMood, ms = 2000) => {
+    setPetMood(mood);
+    if (moodTimer.current) clearTimeout(moodTimer.current);
+    moodTimer.current = setTimeout(() => {
+      setPetMood("idle");
+    }, ms);
+  }, []);
 
   // ---- countdown ----
   useEffect(() => {
@@ -225,9 +222,8 @@ export default function Home() {
     return () => clearInterval(id);
   }, [allDone]);
 
-  // ---- spawn food in lower center ----
+  // ---- spawn food ----
   const spawnFood = useCallback(() => {
-    // Only 1 food at a time
     const cx = window.innerWidth / 2;
     const cy = window.innerHeight * 0.75;
     setFood({
@@ -260,12 +256,11 @@ export default function Home() {
     } catch {}
   }, []);
 
-  // ---- drag handlers ----
+  // ---- drag ----
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       if (!food || food.fed) return;
       e.currentTarget.setPointerCapture(e.pointerId);
-
       setFood((prev) =>
         prev ? { ...prev, dragging: true, x: e.clientX, y: e.clientY } : prev
       );
@@ -280,7 +275,6 @@ export default function Home() {
         window.removeEventListener("pointermove", onMove);
         window.removeEventListener("pointerup", onUp);
 
-        // Hit test against pet element
         if (petRef.current) {
           const rect = petRef.current.getBoundingClientRect();
           const hit =
@@ -299,7 +293,6 @@ export default function Home() {
           }
         }
 
-        // Not on pet — snap back
         setFood((prev) =>
           prev ? { ...prev, dragging: false, x: prev.startX, y: prev.startY } : prev
         );
@@ -314,14 +307,10 @@ export default function Home() {
   // ---- task toggles ----
   const toggleDaily = (key: string) => {
     setDailyDone((prev) => {
-      if (prev[key]) {
-        // untoggle: no food
-        return { ...prev, [key]: false };
-      }
-      const next = { ...prev, [key]: true };
+      if (prev[key]) return { ...prev, [key]: false };
       setMoodTemp("happy", 1500);
-      if (!food) spawnFood(); // only if no food waiting
-      return next;
+      if (!food) spawnFood();
+      return { ...prev, [key]: true };
     });
   };
 
@@ -372,7 +361,7 @@ export default function Home() {
   // ============================================================
   return (
     <>
-      {/* ---- Floating draggable food ---- */}
+      {/* Draggable food */}
       {food && !food.fed && (
         <>
           <div
@@ -390,13 +379,14 @@ export default function Home() {
                 ? "drop-shadow(0 10px 20px rgba(0,0,0,0.3))"
                 : "drop-shadow(0 3px 6px rgba(0,0,0,0.15))",
               transform: food.dragging ? "scale(1.25) rotate(-10deg)" : "scale(1)",
-              transition: food.dragging ? "filter 0.1s" : "left 0.35s cubic-bezier(.34,1.56,.64,1), top 0.35s cubic-bezier(.34,1.56,.64,1), transform 0.2s",
+              transition: food.dragging
+                ? "filter 0.1s"
+                : "left 0.35s cubic-bezier(.34,1.56,.64,1), top 0.35s cubic-bezier(.34,1.56,.64,1), transform 0.2s",
               animation: food.dragging ? "none" : "foodBob 1.8s ease-in-out infinite alternate",
             }}
           >
             {food.emoji}
           </div>
-          {/* Hint */}
           {!food.dragging && (
             <div style={{
               position: "fixed",
@@ -445,18 +435,15 @@ export default function Home() {
           maxWidth: 420,
           width: "100%",
         }}>
-          {/* Title */}
           <h1 style={{ textAlign: "center", fontSize: 26, fontWeight: 900, color: "#ff6b6b", marginBottom: 4 }}>
             🌟 Ami's English
           </h1>
           <p style={{ textAlign: "center", color: "#ffaa80", fontSize: 12, marginBottom: 16 }}>毎日コツコツ！</p>
 
-          {/* Stars */}
           <div style={{ background: "linear-gradient(135deg,#fff3cd,#ffe08a)", borderRadius: 20, padding: "10px 16px", textAlign: "center", fontWeight: 800, fontSize: 18, marginBottom: 16, color: "#c8860a" }}>
             ⭐ {stars} Stars
           </div>
 
-          {/* Progress */}
           <div style={{ marginBottom: 20 }}>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 700, color: "#888", marginBottom: 6 }}>
               <span>📊 今日の進捗</span>
@@ -469,12 +456,10 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Pet */}
           <div style={{ marginBottom: 8 }}>
             <EggPet mood={allDone ? "sleeping" : petMood} petRef={petRef} />
           </div>
 
-          {/* Sleeping countdown */}
           {allDone && (
             <div style={{ textAlign: "center", background: "linear-gradient(135deg,#e8f4fd,#d0eaff)", borderRadius: 20, padding: "14px 20px", marginBottom: 20 }}>
               <div style={{ fontSize: 13, color: "#5b8db8", fontWeight: 700, marginBottom: 4 }}>😴 お疲れ様！次は...</div>
@@ -485,7 +470,6 @@ export default function Home() {
             </div>
           )}
 
-          {/* Daily Tasks */}
           {!allDone && (
             <div style={{ marginBottom: 16 }}>
               <h2 style={{ fontWeight: 800, fontSize: 13, color: "#888", marginBottom: 10, textTransform: "uppercase", letterSpacing: 1 }}>🌙 Daily Tasks</h2>
@@ -514,7 +498,6 @@ export default function Home() {
             </div>
           )}
 
-          {/* Weekly Task */}
           {weeklyTask && !allDone && (
             <div style={{ marginBottom: 16 }}>
               <h2 style={{ fontWeight: 800, fontSize: 13, color: "#888", marginBottom: 10, textTransform: "uppercase", letterSpacing: 1 }}>🎮 Weekly Task</h2>
@@ -540,7 +523,6 @@ export default function Home() {
             </div>
           )}
 
-          {/* Complete Button */}
           {!allDone && (
             <button
               onClick={handleComplete}
