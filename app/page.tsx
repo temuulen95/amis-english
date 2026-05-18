@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef, useCallback } from "react";
+import { Show, UserButton, SignInButton, SignUpButton } from "@clerk/nextjs";
 import { lessonData } from "./data/lessonData";
 
 // ============================================================
@@ -361,6 +362,65 @@ export default function Home() {
   // ============================================================
   return (
     <>
+      <Show when="signed-out">
+        <main style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "linear-gradient(160deg, #ffecd2 0%, #fcb69f 50%, #ffd6e0 100%)",
+          fontFamily: "'Nunito', sans-serif",
+        }}>
+          <div style={{
+            background: "rgba(255,255,255,0.9)",
+            backdropFilter: "blur(12px)",
+            borderRadius: 40,
+            boxShadow: "0 20px 60px rgba(255,100,100,0.15), 0 4px 20px rgba(0,0,0,0.08)",
+            padding: "48px 40px",
+            maxWidth: 380,
+            width: "100%",
+            textAlign: "center",
+          }}>
+            <h1 style={{ fontSize: 28, fontWeight: 900, color: "#ff6b6b", marginBottom: 8 }}>
+              🌟 Ami&apos;s English
+            </h1>
+            <p style={{ color: "#ffaa80", fontSize: 13, marginBottom: 36 }}>毎日コツコツ！</p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <SignInButton mode="modal">
+                <button style={{
+                  background: "linear-gradient(135deg,#ff6b6b,#ff8e53)",
+                  color: "white",
+                  border: "none",
+                  borderRadius: 99,
+                  padding: "14px 32px",
+                  fontWeight: 900,
+                  fontSize: 15,
+                  cursor: "pointer",
+                  boxShadow: "0 8px 24px rgba(255,107,107,0.4)",
+                }}>
+                  ログイン
+                </button>
+              </SignInButton>
+              <SignUpButton mode="modal">
+                <button style={{
+                  background: "linear-gradient(135deg,#fcb69f,#ffecd2)",
+                  color: "#ff6b6b",
+                  border: "2px solid #ffb3a0",
+                  borderRadius: 99,
+                  padding: "14px 32px",
+                  fontWeight: 900,
+                  fontSize: 15,
+                  cursor: "pointer",
+                }}>
+                  新規登録
+                </button>
+              </SignUpButton>
+            </div>
+          </div>
+        </main>
+      </Show>
+
+      <Show when="signed-in">
       {/* Draggable food */}
       {food && !food.fed && (
         <>
@@ -417,6 +477,18 @@ export default function Home() {
         }
       `}</style>
 
+      <header style={{
+        position: "fixed",
+        top: 0,
+        right: 0,
+        padding: "12px 20px",
+        zIndex: 300,
+        display: "flex",
+        justifyContent: "flex-end",
+      }}>
+        <UserButton />
+      </header>
+
       <main style={{
         minHeight: "100vh",
         display: "flex",
@@ -436,7 +508,7 @@ export default function Home() {
           width: "100%",
         }}>
           <h1 style={{ textAlign: "center", fontSize: 26, fontWeight: 900, color: "#ff6b6b", marginBottom: 4 }}>
-            🌟 Ami's English
+            🌟 Ami&apos;s English
           </h1>
           <p style={{ textAlign: "center", color: "#ffaa80", fontSize: 12, marginBottom: 16 }}>毎日コツコツ！</p>
 
@@ -542,6 +614,7 @@ export default function Home() {
           )}
         </div>
       </main>
+      </Show>
     </>
   );
 }
